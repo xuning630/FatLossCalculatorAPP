@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>减脂计算器 - 科学计算每日热量</title>
+    
+    <!-- PWA 配置 -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4a90e2">
+    <link rel="icon" type="image/png" href="icon.png">
+    
+    <!-- iOS 专属配置 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="减脂计算器">
+    <link rel="apple-touch-icon" href="icon.png">
+
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --secondary-color: #f5f6fa;
+            --text-color: #2c3e50;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+        }
+
+        .form-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        input, select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .btn-calculate {
+            width: 100%;
+            padding: 15px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius);
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .btn-calculate:hover {
+            background-color: #357abd;
+        }
+
+        .result-section {
+            margin-top: 40px;
+            display: none;
+        }
+
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .result-table th, .result-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .result-table th {
+            background-color: var(--secondary-color);
+            font-weight: 600;
+        }
+
+        .result-table tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .highlight {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        .note {
+            font-size: 14px;
+            color: #7f8c8d;
+            margin-top: 20px;
+            background-color: #fff3cd;
+            padding: 15px;
+            border-radius: 4px;
+            border-left: 4px solid #ffc107;
+        }
+
+        @media (max-width: 600px) {
+            .form-section {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔥 减脂热量计算器</h1>
+        
+        <div class="form-section">
+            <!-- 基础信息 -->
+            <div class="input-group">
+                <label for="gender">性别</label>
+                <select id="gender">
+                    <option value="male">男</option>
+                    <option value="female">女</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label for="age">年龄 (岁)</label>
+                <input type="number" id="age" min="10" max="100" placeholder="例如: 30">
+            </div>
+
+            <div class="input-group">
+                <label for="height">身高 (cm)</label>
+                <input type="number" id="height" min="50" max="250" placeholder="例如: 175">
+            </div>
+
+            <div class="input-group">
+                <label for="weight">体重 (kg)</label>
+                <input type="number" id="weight" min="20" max="300" placeholder="例如: 70">
+            </div>
+
+            <!-- 进阶信息 -->
+            <div class="input-group">
+                <label for="bodyFat">体脂率 (%)</label>
+                <input type="number" id="bodyFat" min="3" max="70" placeholder="例如: 20 (用于凯奇公式)">
+            </div>
+
+            <!-- 目标设定 -->
+            <div class="input-group">
+                <label for="activity">日常活动水平</label>
+                <select id="activity">
+                    <option value="1.2">久坐 (几乎不运动)</option>
+                    <option value="1.375">轻度活动 (每周运动1-3天)</option>
+                    <option value="1.55">中度活动 (每周运动3-5天)</option>
+                    <option value="1.725">高度活动 (每周运动6-7天)</option>
+                    <option value="1.9">极度活动 (高强度运动/体力工作)</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label for="deficit">每日热量缺口 (kcal)</label>
+                <input type="number" id="deficit" min="0" max="1000" value="500" placeholder="建议300-500">
+            </div>
+        </div>
+
+        <button class="btn-calculate" onclick="calculate()">开始计算</button>
+
+        <div id="resultSection" class="result-section">
+            <h2>📊 计算结果</h2>
+            <table class="result-table">
+                <thead>
+                    <tr>
+                        <th>公式名称</th>
+                        <th>基础代谢 (BMR)</th>
+                        <th>每日总消耗 (TDEE)</th>
+                        <th>每日推荐摄入</th>
+                    </tr>
+                </thead>
+                <tbody id="resultBody">
+                    <!-- 结果将插入这里 -->
+                </tbody>
+            </table>
+            
+            <div class="note" id="warningNote" style="display: none;">
+                ⚠️ 警告：计算出的推荐摄入量低于基础代谢或过低，长期维持可能影响健康。建议减小热量缺口或咨询专业人士。
+            </div>
+
+            <div class="note">
+                <strong>💡 结果解读：</strong><br>
+                • <strong>Mifflin-St Jeor</strong>: 推荐作为一般人群的首选参考。<br>
+                • <strong>Harris-Benedict</strong>: 经典公式，但在肥胖人群中可能估算偏高。<br>
+                • <strong>Katch-McArdle</strong>: 基于去脂体重，对经常健身或肌肉量较高的人群最准确。
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function calculate() {
+            // 获取输入
+            const gender = document.getElementById('gender').value;
+            const age = parseFloat(document.getElementById('age').value);
+            const height = parseFloat(document.getElementById('height').value);
+            const weight = parseFloat(document.getElementById('weight').value);
+            const bodyFat = parseFloat(document.getElementById('bodyFat').value);
+            const activityLevel = parseFloat(document.getElementById('activity').value);
+            const deficit = parseFloat(document.getElementById('deficit').value) || 0;
+
+            // 简单校验
+            if (!age || !height || !weight) {
+                alert('请填写完整的年龄、身高和体重信息！');
+                return;
+            }
+
+            // 1. Mifflin-St Jeor 计算
+            let bmrMifflin = 0;
+            if (gender === 'male') {
+                bmrMifflin = (10 * weight) + (6.25 * height) - (5 * age) + 5;
+            } else {
+                bmrMifflin = (10 * weight) + (6.25 * height) - (5 * age) - 161;
+            }
+
+            // 2. Harris-Benedict (1984修订版) 计算
+            let bmrHarris = 0;
+            if (gender === 'male') {
+                bmrHarris = 88.362 + (13.397 * weight) + (4.799 * height) - (5.677 * age);
+            } else {
+                bmrHarris = 447.593 + (9.247 * weight) + (3.098 * height) - (4.330 * age);
+            }
+
+            // 3. Katch-McArdle 计算
+            let bmrKatch = null;
+            if (bodyFat) {
+                const lbm = weight * (1 - bodyFat / 100);
+                bmrKatch = 370 + (21.6 * lbm);
+            }
+
+            // 渲染结果行函数
+            function createRow(name, bmr) {
+                const tdee = bmr * activityLevel;
+                const target = tdee - deficit;
+                const isTooLow = target < bmr; // 简单判断：低于BMR显示警告
+                
+                return `
+                    <tr>
+                        <td><strong>${name}</strong></td>
+                        <td>${Math.round(bmr)} kcal</td>
+                        <td>${Math.round(tdee)} kcal</td>
+                        <td class="highlight" style="${isTooLow ? 'color: #c0392b;' : ''}">
+                            ${Math.round(target)} kcal
+                            ${isTooLow ? '⚠️' : ''}
+                        </td>
+                    </tr>
+                `;
+            }
+
+            // 生成表格内容
+            let html = '';
+            html += createRow('Mifflin-St Jeor', bmrMifflin);
+            html += createRow('Harris-Benedict', bmrHarris);
+            
+            if (bmrKatch) {
+                html += createRow('Katch-McArdle', bmrKatch);
+            } else {
+                html += `<tr><td>Katch-McArdle</td><td colspan="3" style="color:#999; font-style:italic;">请输入体脂率以查看此结果</td></tr>`;
+            }
+
+            document.getElementById('resultBody').innerHTML = html;
+            document.getElementById('resultSection').style.display = 'block';
+
+            // 检查是否有过低的热量摄入建议，显示全局警告
+            const tdeeMifflin = bmrMifflin * activityLevel;
+            const targetMifflin = tdeeMifflin - deficit;
+            if (targetMifflin < 1200 || targetMifflin < bmrMifflin) {
+                document.getElementById('warningNote').style.display = 'block';
+            } else {
+                document.getElementById('warningNote').style.display = 'none';
+            }
+        }
+
+        // PWA Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registration successful');
+                    })
+                    .catch(err => {
+                        console.log('ServiceWorker registration failed: ', err);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
